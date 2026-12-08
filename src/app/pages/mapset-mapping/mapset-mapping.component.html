@@ -209,13 +209,13 @@
 														? '[NO TARGET]'
 														: entry.toName
 											}}
-											<span *ngIf="record.modFlag !== ''">
+											<span *ngIf="getModuleLanguageIcon(entry.moduleId) !== ''">
 												<img
 													class="mapset-mod-icon"
-													*ngIf="record.moduleId !== internationalId"
-													src="{{ 'assets/flags/' + record.modFlag + '.png' }}"
-													title="{{ record.modLang }}"
-													aria-label="{{ record.modLang }}"
+													*ngIf="entry.moduleId !== internationalId"
+													src="{{ 'assets/flags/' + getModuleLanguageIcon(entry.moduleId) + '.png' }}"
+													title="{{ getModuleLanguageName(entry.moduleId) }}"
+													aria-label="{{ getModuleLanguageName(entry.moduleId) }}"
 											/></span>
 										</div>
 									</div>
