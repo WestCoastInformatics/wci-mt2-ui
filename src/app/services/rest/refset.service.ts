@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import { RestService } from './rest.service';
 import { CodeUtility } from 'src/app/utilities/code.utility';
 import { environment } from 'src/environments/environment';
@@ -53,7 +53,7 @@ export class RefsetService extends RestService {
 
 	createRefset(params: any): Observable<any> {
 		const self = this;
-		return this.post(this.contextPath + 'refset/', params, false, (err) => {
+		return this.post(this.contextPath + 'refset', params, false, (err) => {
 			if (err.status === 504) {
 				err.error = `Refset creation is taking longer than expected.  Please come back to the project page in the future to see the created refset.`;
 				return self.giveWarningNotification(err);
@@ -346,7 +346,7 @@ export class RefsetService extends RestService {
 	}
 
 	getMapsetsByStatus(status: string): Observable<any> {
-		return this.get(this.contextPath + 'mapset/?query=versionStatus:' + status);
+		return this.get(this.contextPath + 'mapset?query=versionStatus:' + status);
 	}
 
 	getMapsetsByCode(code: string): Observable<any> {
@@ -372,7 +372,7 @@ export class RefsetService extends RestService {
 	}
 
 	getMapsetWorkflowStatus(mapsetId: string): Observable<any> {
-		return this.get(this.contextPath + `mapset/${mapsetId}/workflowStatus/`, '', false);
+		return this.get(this.contextPath + `mapset/${mapsetId}/workflowStatus`, '', false);
 	}
 
 	getMappingWorkflowStatus(mapsetId: string, conceptCode: string): Observable<any> {
@@ -380,7 +380,9 @@ export class RefsetService extends RestService {
 	}
 
 	setMapsetWorkflowStatus(mapsetId: string, action: string, notes: string): Observable<any> {
-		return this.post(this.contextPath + `mapset/${mapsetId}/workflowStatus?action=${action}&notes=${notes}`, '');
+		return this.post(this.contextPath + `mapset/${mapsetId}/workflowStatus?action=${action}&notes=${notes}`, '', false, (err: any) =>
+			throwError(() => err),
+		);
 	}
 
 	setMappingWorkflowStatus(mapsetId: string, conceptCode: string, action: string, notes: string, assign: string): Observable<any> {
@@ -420,9 +422,10 @@ export class RefsetService extends RestService {
 		return this.get(this.contextPath + `mapset/${mapset}/mappings/${concept}`, '', false);
 	}
 
-	getMappingByMapsetConceptList(mapsetId: string, concepts: string): Observable<any> {
+	getMappingByMapsetConceptList(mapsetId: string, concepts: string, inactive: string = ''): Observable<any> {
 		return this.get(
-			this.contextPath + `mapset/${mapsetId}/mappings?conceptCodes=${concepts}&showOverriddenEntries=false&includeWorkflowStatus=true`,
+			this.contextPath +
+				`mapset/${mapsetId}/mappings?conceptCodes=${concepts}&showOverriddenEntries=false&includeWorkflowStatus=true${inactive}`,
 			'',
 			false,
 		);
@@ -444,12 +447,13 @@ export class RefsetService extends RestService {
 		return this.get(this.contextPath + `concept/${terminology}/${version}?limit=${limit}&offset=${offset}&query=${query}`, '', false);
 	}
 
-	updateMapsetMapping(mapsetId: string, params): Observable<any> {
+	updateMapsetMapping(mapsetId: string, params: any): Observable<any> {
 		return this.put(this.contextPath + `mapset/${mapsetId}`, params);
 	}
 
 	updateMapsetMappingBulk(mapsetId: string, params): Observable<any> {
-		return this.put(this.contextPath + `mapset/${mapsetId}/bulk`, params);
+		// Rethrow the raw HttpErrorResponse so callers can read error.status (e.g. 409).
+		return this.put(this.contextPath + `mapset/${mapsetId}/bulk`, params, false, (err: any) => throwError(() => err));
 	}
 
 	requestReport_NRMR() {
@@ -469,7 +473,7 @@ export class RefsetService extends RestService {
 	}
 
 	getDownloadMapsetStatus(job: string): Observable<any> {
-		return this.get(this.contextPath + '/' + job);
+		return this.get(this.contextPath + job);
 	}
 
 	getDownloadMapsetFile(url: string): Observable<any> {

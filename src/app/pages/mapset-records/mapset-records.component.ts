@@ -25,6 +25,7 @@ import { formatDate } from '@angular/common';
 import { PaginationService } from 'src/app/services/pagination.service';
 import { MapWorkflow } from 'src/app/models/map-workflow.model';
 import { FormControl } from '@angular/forms';
+import { ErrorModalComponent } from 'src/app/components/error-modal/error-modal.component';
 
 @Component({
 	standalone: false,
@@ -86,6 +87,7 @@ export class MapsetRecordsComponent implements OnInit {
 	workFlowModalRef!: NgbModalRef;
 	downloadModalRef!: NgbModalRef;
 	batchListModalRef!: NgbModalRef;
+	viewListModalRef!: NgbModalRef;
 	automapModalRef!: NgbModalRef;
 	automapListModalRef!: NgbModalRef;
 	reportModalRef!: NgbModalRef;
@@ -157,6 +159,7 @@ export class MapsetRecordsComponent implements OnInit {
 	workFlowStatus = { label: '', value: '', message: '', notes: '' };
 	workFlowNotesFC = new FormControl('');
 	batchListFC = new FormControl('');
+	viewListFC = new FormControl('');
 	automapListFC = new FormControl('');
 	automapListTypeFC = new FormControl('');
 	automapListConfidenceFC = new FormControl('');
@@ -240,11 +243,13 @@ export class MapsetRecordsComponent implements OnInit {
 	@ViewChild('workFlowMapModal') workflowMapModal!: TemplateRef<any>;
 	@ViewChild('workFlowMapModalNotes') private workflowMapModalNotes!: ElementRef;
 	@ViewChild('batchListModal') batchListModal!: TemplateRef<any>;
+	@ViewChild('viewListModal') viewListModal!: TemplateRef<any>;
 	@ViewChild('automapListModal') automapListModal!: TemplateRef<any>;
 	@ViewChild('automapModal') automapModal!: TemplateRef<any>;
 	@ViewChild('reportModal') reportModal!: TemplateRef<any>;
 	@ViewChild('workFlowModalNotes') private workflowModalNotes!: ElementRef;
 	@ViewChild('batchModalList') private batchModalList!: ElementRef;
+	@ViewChild('viewModalList') private viewModalList!: ElementRef;
 	@ViewChild('automapModalList') private automapModalList!: ElementRef;
 	@ViewChild('directoryCheckSection') checkSection!: TemplateRef<any>;
 	@ViewChild('directoryCodeSection') codeSection!: TemplateRef<any>;
@@ -331,7 +336,7 @@ export class MapsetRecordsComponent implements OnInit {
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i);
 
-			if (key?.startsWith('batchSearchInput')) {
+			if (key?.startsWith('batchSearchInput') || key?.startsWith('automapSearchInput') || key?.startsWith('listSearchInput')) {
 				keysToRemove.push(key);
 			}
 		}
@@ -402,13 +407,13 @@ export class MapsetRecordsComponent implements OnInit {
 					{
 						colId: 'name',
 						field: 'name',
-						tooltipField: 'name',
 						headerValueGetter: (params: any) => `${this.headerNameColumnName}`,
 						headerTooltipValueGetter: (params: any) => `${this.headerNameColumnTooltip}`,
 						flex: 2,
 						resizable: true,
 						minWidth: 165,
 						valueGetter: this.languageNameValueGetter.bind(this),
+						tooltipValueGetter: this.languageNameValueGetter.bind(this),
 						cellRenderer: TemplateRendererComponent,
 						cellRendererParams: { template: this.nameSection },
 						sortable: false,
@@ -433,13 +438,13 @@ export class MapsetRecordsComponent implements OnInit {
 					{
 						colId: 'toName',
 						field: 'toName',
-						tooltipField: 'toName',
 						headerValueGetter: (params: any) => `${this.headerToNameColumnName}`,
 						headerTooltipValueGetter: (params: any) => `${this.headerToNameColumnTooltip}`,
 						resizable: true,
 						unSortIcon: false,
 						sortable: false,
 						valueGetter: this.languageToNameValueGetter.bind(this),
+						tooltipValueGetter: this.languageToNameValueGetter.bind(this),
 						cellRenderer: TemplateRendererComponent,
 						cellRendererParams: { template: this.toNameSection },
 					},
@@ -550,10 +555,13 @@ export class MapsetRecordsComponent implements OnInit {
 							colId: `source_${options.value}`,
 							headerName: `Source ${options.display}`,
 							headerTooltip: `Source ${options.title}`,
+							tooltipValueGetter: (params: ValueGetterParams) => this.languageNameAllValueGetter(params, options.value),
 							flex: 2,
 							resizable: true,
 							minWidth: 165,
 							valueGetter: (params: ValueGetterParams) => this.languageNameAllValueGetter(params, options.value),
+							cellRenderer: TemplateRendererComponent,
+							cellRendererParams: { template: this.nameSection },
 							sortable: false,
 							unSortIcon: false,
 						};
@@ -561,6 +569,7 @@ export class MapsetRecordsComponent implements OnInit {
 							colId: `target_${options.value}`,
 							headerName: `Target ${options.display}`,
 							headerTooltip: `Target ${options.title}`,
+							tooltipValueGetter: (params: ValueGetterParams) => this.languageToNameAllValueGetter(params, options.value),
 							resizable: true,
 							unSortIcon: false,
 							sortable: false,
@@ -885,7 +894,7 @@ export class MapsetRecordsComponent implements OnInit {
 			text = mapset.name;
 		}
 		this.headerNameColumnName = 'Source ' + label;
-		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : title;
+		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : 'Source ' + title;
 		return text;
 	}
 
@@ -918,7 +927,7 @@ export class MapsetRecordsComponent implements OnInit {
 			text = mapset.toName === 'DOES NOT EXIST' || mapset.toName === null ? '---' : mapset.toName;
 		}
 		this.headerToNameColumnName = 'Target ' + label;
-		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : title;
+		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : 'Target ' + title;
 		return text;
 	}
 
@@ -1012,7 +1021,7 @@ export class MapsetRecordsComponent implements OnInit {
 			text = mapset.name;
 		}
 		this.headerNameColumnName = 'Source ' + label;
-		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : title;
+		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : 'Source ' + title;
 		return text;
 	}
 
@@ -1046,7 +1055,7 @@ export class MapsetRecordsComponent implements OnInit {
 			text = mapset.toName === 'DOES NOT EXIST' || mapset.toName === null ? '---' : mapset.toName;
 		}
 		this.headerToNameColumnName = 'Target ' + label;
-		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : title;
+		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : 'Target ' + title;
 		return text;
 	}
 
@@ -1060,6 +1069,7 @@ export class MapsetRecordsComponent implements OnInit {
 			}
 			return col;
 		});
+		this.manualStateRefresh = true;
 		this.gridApi.setGridOption('columnDefs', updatedDefs);
 	}
 
@@ -1710,18 +1720,6 @@ export class MapsetRecordsComponent implements OnInit {
 		if (event.column.colId !== 'checkbox' && event.column.colId !== 'action-btns') {
 			this.goToMappingPage(event.data.code);
 		}
-		/*
-		if (event.column.colId === 'code') {
-			this.goToMappingPage(event.data.code);
-			return;
-		}
-		if (event.column.colId !== 'advices') {
-			this.gridApi.forEachNode((node) => {
-				if (node.data.advices_open) {
-					node.data.advices_open = false;
-				}
-			});
-		}*/
 	};
 
 	gridEvent(action: any): void {
@@ -1752,17 +1750,37 @@ export class MapsetRecordsComponent implements OnInit {
 			case 'automap-list':
 				this.openAutomapListModal(this.automapListModal);
 				break;
-			case 'batch':
+			case 'list-view':
 				if (this.checkedNum > 1) {
-					const codes = [];
+					const codes: string[] = [];
 					for (let c = 0; c < this.mapsetData.length; c++) {
 						if (this.mapsetData[c].checked === true) {
 							codes.push(this.mapsetData[c].code);
 						}
 					}
-					if (codes.length > 0) {
+					const uniqueCodes = [...new Set(codes)];
+					if (uniqueCodes.length > 0) {
 						setTimeout(() => {
-							this.goToBatchMappingsPage(codes);
+							this.goToListMappingsPage(uniqueCodes);
+						}, 2);
+					}
+				}
+				break;
+			case 'view-list':
+				this.openViewListModal(this.viewListModal);
+				break;
+			case 'batch':
+				if (this.checkedNum > 1) {
+					const codes: string[] = [];
+					for (let c = 0; c < this.mapsetData.length; c++) {
+						if (this.mapsetData[c].checked === true) {
+							codes.push(this.mapsetData[c].code);
+						}
+					}
+					const uniqueCodes = [...new Set(codes)];
+					if (uniqueCodes.length > 0) {
+						setTimeout(() => {
+							this.goToBatchMappingsPage(uniqueCodes);
 						}, 2);
 					}
 				}
@@ -1831,15 +1849,16 @@ export class MapsetRecordsComponent implements OnInit {
 		}
 
 		if (this.checkedNum > 0) {
-			const codes = [];
+			const codes: string[] = [];
 			for (let c = 0; c < this.mapsetData.length; c++) {
 				if (this.mapsetData[c].checked === true) {
 					codes.push(this.mapsetData[c].code);
 				}
 			}
-			if (codes.length > 0) {
+			const uniqueCodes = [...new Set(codes)];
+			if (uniqueCodes.length > 0) {
 				setTimeout(() => {
-					this.goToAutomapMappingsPage(codes);
+					this.goToAutomapMappingsPage(uniqueCodes);
 				}, 2);
 			}
 		}
@@ -1929,6 +1948,42 @@ export class MapsetRecordsComponent implements OnInit {
 
 	closeBatchListModal() {
 		this.batchListModalRef.close();
+		this.isModalOpen = false;
+	}
+
+	openViewListModal(content: any) {
+		this.viewListFC.setValue('');
+		this.viewListFC.reset();
+		this.viewListModalRef = this.modalService.open(content, { centered: true });
+		this.isModalOpen = true;
+		setTimeout(() => {
+			this.viewModalList.nativeElement.focus();
+		}, 50);
+	}
+
+	submitViewList() {
+		let listOfIds = undefined;
+		if (this.viewListFC.dirty) {
+			listOfIds = this.viewListFC.value;
+		}
+		if (!listOfIds?.length) {
+			return;
+		}
+		const commaRegex = /,+/gi;
+		/* eslint-disable no-useless-escape */
+		const allIdsString = listOfIds
+			?.replaceAll(' ', ',')
+			.replaceAll('\n', ',')
+			.replaceAll(commaRegex, ',')
+			.replaceAll(/[^,\-\._a-zA-Z0-9]/g, '')
+			.trim();
+
+		this.goToListMappingsPage(allIdsString.split(','));
+		this.closeViewListModal();
+	}
+
+	closeViewListModal() {
+		this.viewListModalRef.close();
 		this.isModalOpen = false;
 	}
 
@@ -2125,7 +2180,22 @@ export class MapsetRecordsComponent implements OnInit {
 			},
 			(err) => {
 				console.error(' Error: ', err);
-				this.authenticationService.checkError(err);
+				const stillInEdit =
+					this.workFlowStatus.value == 'FINISH_EDIT' &&
+					this.mapsetData.some((mapset: any) => mapset.workflowStatus === 'EDITING_IN_PROGRESS');
+				if (stillInEdit) {
+					this.notificationService.show('One or more mappings are still in edit. Please finish all edits and try again.', 'Error', 'error');
+				}
+				const serverMessage: string = err?.error?.message || '';
+				const isConflict = err?.status === 409 || serverMessage.startsWith('409 CONFLICT');
+				if (isConflict) {
+					this.closeWorkFlowModal();
+					const modalRef = this.modalService.open(ErrorModalComponent, { centered: true, scrollable: true });
+					modalRef.componentInstance.errorMessage =
+						serverMessage.replace(/^409 CONFLICT\s*"?/, '').replace(/"\s*$/, '') || 'The workflow status change was blocked.';
+				} else if (!stillInEdit) {
+					this.authenticationService.checkError(err);
+				}
 			},
 		);
 	}
@@ -2642,6 +2712,20 @@ export class MapsetRecordsComponent implements OnInit {
 			replaceUrl: false,
 			skipLocationChange: false,
 		});
+	}
+
+	goToListMappingsPage(codes: any) {
+		this.router.navigate(
+			[
+				this.libraryOnly
+					? '/library' + '/mapset/' + this.mapsetCode + '/mappings/' + codes.join('_') + '/list'
+					: '/projects' + '/mapset/' + this.mapsetCode + '/mappings/' + codes.join('_') + '/list',
+			],
+			{
+				replaceUrl: false,
+				skipLocationChange: false,
+			},
+		);
 	}
 
 	getCurrentPage() {

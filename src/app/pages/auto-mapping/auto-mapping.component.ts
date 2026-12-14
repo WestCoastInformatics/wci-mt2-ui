@@ -136,12 +136,12 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 	showGroupPopover = false;
 	showTargetPopover = false;
 	tempModuleIdChangeBeforeRelease = '449080006';
-	mapsetAutomapColumnStorage = 'mapsetAutomapColumnStorage';
+	mapsetAutomapColumnStorage = 'automapColumnStorage';
 	mapsetLanguageStorage = 'mapsetLanguage';
 	mapsetToLanguageStorage = 'mapsetToLanguage';
 	automapSearchInput = 'automapSearchInput';
-	mapsetAutomapWorkflowFilter = 'mapsetAutomapWorkflowFilter';
-	mapsetAutomapAssignedFilter = 'mapsetAutomapAssignedFilter';
+	mapsetAutomapWorkflowFilter = 'automapWorkflowFilter';
+	mapsetAutomapAssignedFilter = 'automapAssignedFilter';
 	targetFC = new FormControl('a');
 	public query: any;
 	//formatter = (result: any) => result || this.query;
@@ -430,14 +430,13 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 			{
 				colId: 'name',
 				field: 'name',
-				tooltipField: 'name',
 				headerValueGetter: (params: any) => `${this.headerNameColumnName}`,
 				headerTooltipValueGetter: (params: any) => `${this.headerNameColumnTooltip}`,
-				headerTooltip: 'Source Name',
 				flex: 1,
 				resizable: true,
 				minWidth: 155,
 				valueGetter: this.languageNameValueGetter.bind(this),
+				tooltipValueGetter: this.languageNameValueGetter.bind(this),
 				cellRenderer: TemplateRendererComponent,
 				cellRendererParams: { template: this.nameSection },
 				sortable: false,
@@ -462,13 +461,13 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 			{
 				colId: 'toName',
 				field: 'toName',
-				tooltipField: 'toName',
 				headerValueGetter: (params: any) => `${this.headerToNameColumnName}`,
 				headerTooltipValueGetter: (params: any) => `${this.headerToNameColumnTooltip}`,
 				resizable: true,
 				unSortIcon: true,
 				sortable: false,
 				valueGetter: this.languageToNameValueGetter.bind(this),
+				tooltipValueGetter: this.languageToNameValueGetter.bind(this),
 				cellRenderer: TemplateRendererComponent,
 				cellRendererParams: { template: this.toNameSection },
 			},
@@ -614,10 +613,13 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 					colId: `source_${options.value}`,
 					headerName: `Source ${options.display}`,
 					headerTooltip: `Source ${options.title}`,
+					tooltipValueGetter: (params: ValueGetterParams) => this.languageNameAllValueGetter(params, options.value),
 					flex: 2,
 					resizable: true,
 					minWidth: 165,
 					valueGetter: (params: ValueGetterParams) => this.languageNameAllValueGetter(params, options.value),
+					cellRenderer: TemplateRendererComponent,
+					cellRendererParams: { template: this.nameSection },
 					sortable: false,
 					unSortIcon: false,
 				};
@@ -625,6 +627,7 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 					colId: `target_${options.value}`,
 					headerName: `Target ${options.display}`,
 					headerTooltip: `Target ${options.title}`,
+					tooltipValueGetter: (params: ValueGetterParams) => this.languageToNameAllValueGetter(params, options.value),
 					resizable: true,
 					unSortIcon: false,
 					sortable: false,
@@ -940,7 +943,10 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 		if (this.selectedToLanguage !== languageToStorage) {
 			localStorage.setItem(this.mapsetToLanguageStorage, this.selectedToLanguage);
 		}
-		this.changeHeaderTitle();
+		this.getMapsetInfo();
+		setTimeout(() => {
+			this.changeHeaderTitle();
+		}, 2500);
 	}
 
 	getLanguageNameValue(mapset: any) {
@@ -972,7 +978,7 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 			text = mapset.name;
 		}
 		this.headerNameColumnName = 'Source ' + label;
-		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : title;
+		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : 'Source ' + title;
 		return text;
 	}
 
@@ -1005,7 +1011,7 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 			text = mapset.toName === 'DOES NOT EXIST' || mapset.toName === null ? '---' : mapset.toName;
 		}
 		this.headerToNameColumnName = 'Target ' + label;
-		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : title;
+		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : 'Target ' + title;
 		return text;
 	}
 
@@ -1099,7 +1105,7 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 			text = mapset.name;
 		}
 		this.headerNameColumnName = 'Source ' + label;
-		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : title;
+		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : 'Source ' + title;
 		return text;
 	}
 
@@ -1133,7 +1139,7 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 			text = mapset.toName === 'DOES NOT EXIST' || mapset.toName === null ? '---' : mapset.toName;
 		}
 		this.headerToNameColumnName = 'Target ' + label;
-		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : title;
+		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : 'Target ' + title;
 		return text;
 	}
 
@@ -1929,24 +1935,28 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 				return map;
 			}
 		});
-		this.userChanged = false;
-		localStorage.setItem('unsavedChanges', 'false');
 		this.refsetService.getMapsetWorkflowStatus(this.mapsetInfo.id).subscribe(
 			(status) => {
 				if (status.workflowStatus === 'IN_EDIT') {
 					this.refsetService.updateMapsetMappingBulk(this.mapsetInfo.id, this.mapsetResponse).subscribe(
-						(status) => {
-							this.saving = false;
-							this.notificationService.show('The mappings have been saved.', 'Success', 'success', { timeOut: 0, extendedTimeOut: 0 });
-							setTimeout(() => {
-								this.mapsetData.forEach((map: any) => {
-									map.updated = false;
-								});
-								this.getMapsetData();
-							}, 50);
+						(response) => {
+							if (response?.url) {
+								// Long-running save: backend returned a job url, poll until it finishes.
+								this.pollBulkSaveStatus(response.url);
+							} else {
+								this.onBulkSaveCompleted();
+							}
 						},
 						(error: any) => {
-							this.notificationService.show('Error saving, please try again.', 'Error', 'error', { timeOut: 2500, extendedTimeOut: 0 });
+							if (error?.status === 409) {
+								this.saving = false;
+								this.notificationService.show('A save is already running for this map set. Please wait for it to finish.', 'Warning', 'warning', {
+									timeOut: 0,
+									extendedTimeOut: 0,
+								});
+							} else {
+								this.notificationService.show('Error saving, please try again.', 'Error', 'error', { timeOut: 2500, extendedTimeOut: 0 });
+							}
 							console.log(' Error: ', error);
 						},
 					);
@@ -1958,6 +1968,47 @@ export class AutoMappingComponent implements OnInit, OnDestroy {
 				}
 			},
 			(err) => {
+				console.error(' Error: ', err);
+				this.authenticationService.checkError(err);
+			},
+		);
+	}
+
+	onBulkSaveCompleted() {
+		this.saving = false;
+		this.userChanged = false;
+		localStorage.setItem('unsavedChanges', 'false');
+		this.notificationService.show('The mappings have been saved.', 'Success', 'success', { timeOut: 0, extendedTimeOut: 0 });
+		setTimeout(() => {
+			this.mapsetData.forEach((map: any) => {
+				map.updated = false;
+			});
+			this.getMapsetData();
+		}, 50);
+	}
+
+	pollBulkSaveStatus(url: string) {
+		this.refsetService.getDownloadMapsetStatus(url).subscribe(
+			(job) => {
+				switch (job?.status) {
+					case 'COMPLETED':
+						this.onBulkSaveCompleted();
+						break;
+					case 'FAILED':
+						this.saving = false;
+						this.userChanged = true;
+						localStorage.setItem('unsavedChanges', 'true');
+						this.notificationService.show(job.errorMessage || 'Error saving, please try again.', 'Error', 'error', { timeOut: 0, extendedTimeOut: 0 });
+						break;
+					default:
+						// PENDING / PROCESSING
+						setTimeout(() => {
+							this.pollBulkSaveStatus(url);
+						}, 1000);
+				}
+			},
+			(err) => {
+				this.saving = false;
 				console.error(' Error: ', err);
 				this.authenticationService.checkError(err);
 			},

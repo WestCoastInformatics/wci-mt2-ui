@@ -4,7 +4,7 @@
 <div class="top-search-bar content-header">
 	<div class="d-flex">
 		<div class="row">
-			<div class="col-md-9 page-title" *ngIf="loaded && !loadError" title="Automap Mappings ({{ mapsetData.length }})">
+			<div class="col-md-9 page-title p-l-10" *ngIf="loaded && !loadError" title="Automap Mappings ({{ mapsetData.length }})">
 				<div class="mt2-wrap">Automap Mappings ({{ mapsetData.length }})</div>
 			</div>
 		</div>
@@ -206,11 +206,14 @@
 					</button>
 					<mat-menu #columnsMenu="matMenu" class="menu max-menu">
 						<app-column-chooser
-							title="Select Columns to Display"
+							*ngIf="showTable"
 							[gridColumnApi]="gridApi"
 							[useDialog]="useDialog"
 							[showMenu]="true"
 							[columnStorage]="mapsetAutomapColumnStorage"
+							[languageStorage]="mapsetLanguageStorage"
+							[toLanguageStorage]="mapsetToLanguageStorage"
+							[languages]="languageOptions"
 							[manualStateRefresh]="manualStateRefresh"
 							[disabled]="!showPaging"
 						>
@@ -540,8 +543,10 @@
 							/>
 							<ul>
 								<li *ngFor="let advice of popover_updateAdviceList" class="advice-list-item" [hidden]="advice.indexOf('ALWAYS') > -1">
-									<span title="{{ advice }}" class="code-color">{{ advice }}</span
-									><span title="Remove advice" class="clear-search adjust-clear" (click)="removeAdviceFromList(advice)"
+									<span title="{{ advice }}" class="code-color">{{ advice }}</span><span
+										title="Remove advice"
+										class="clear-search adjust-clear"
+										(click)="removeAdviceFromList(advice)"
 										>&#10005;</span
 									>
 								</li>
@@ -837,7 +842,7 @@
 								of <span class="fw-bold p-l-5"> {{ numOfMembers }} </span> results
 							</div>
 							<div
-								class="mt2-pagination-total-label directory-new-paging ag-theme-alpine text-center status-no-results"
+								class="mt2-pagination-total-label directory-no-paging ag-theme-alpine text-center status-no-results"
 								[hidden]="showBrowser && numOfMembers > 0"
 							>
 								No result found
@@ -1012,8 +1017,10 @@
 			<div class="row mt2-refset-details-title-name d-block" title="{{ data.name }}" aria-label="{{ data.name }}">
 				<p class="fs-18 mb-0 ml-10">{{ data.name }}</p>
 				<p class="fs-16 ml-10">
-					<span *ngIf="data?.versionStatus">{{ capitalizeFirstLetterOfString(data?.versionStatus) }}</span
-					><span *ngIf="data?.versionDate">{{ ', ' + data?.versionDate }}</span>
+					<span *ngIf="data?.versionStatus">{{ capitalizeFirstLetterOfString(data?.versionStatus) }}</span><span
+						*ngIf="data?.versionDate"
+						>{{ ', ' + data?.versionDate }}</span
+					>
 				</p>
 			</div>
 			<mapset-meta [mapset]="data"></mapset-meta>
@@ -1029,8 +1036,10 @@
 			<div class="row mt2-refset-details-title-name d-block" title="{{ data.name }}" aria-label="{{ data.name }}">
 				<p class="fs-18 mb-0 ml-10">{{ data.name }}</p>
 				<p class="fs-16 ml-10">
-					<span *ngIf="data?.versionStatus">{{ capitalizeFirstLetterOfString(data?.versionStatus) }}</span
-					><span *ngIf="data?.versionDate">{{ ', ' + data?.versionDate }}</span>
+					<span *ngIf="data?.versionStatus">{{ capitalizeFirstLetterOfString(data?.versionStatus) }}</span><span
+						*ngIf="data?.versionDate"
+						>{{ ', ' + data?.versionDate }}</span
+					>
 				</p>
 			</div>
 			<mapset-meta [mapset]="data"></mapset-meta>
@@ -1051,10 +1060,10 @@
 
 	<!-- Name Templates -->
 	<ng-template #directoryNameSection let-params>
-		<span class="blue-link">{{ params?.value }}</span>
+		<span class="blue-link ellipsis-text name-wrap">{{ params?.value }}</span>
 		<span *ngIf="params?.data?.modFlag !== '' && params?.value">
 			<img
-				class="mapset-mod-icon"
+				class="mapset-mod-icon flag-icon-margin"
 				*ngIf="params?.data?.moduleId !== internationalId"
 				src="{{ 'assets/flags/' + params?.data?.modFlag + '.png' }}"
 				title="{{ params?.data?.modLang }}"

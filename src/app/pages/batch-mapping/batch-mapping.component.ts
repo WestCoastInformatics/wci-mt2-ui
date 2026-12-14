@@ -27,7 +27,6 @@ import { RefsetService } from 'src/app/services/rest/refset.service';
 import { MT2Service } from 'src/app/services/mt2.service';
 import { Title } from '@angular/platform-browser';
 import { UiUtility } from 'src/app/utilities/ui.utility';
-import { Constants } from 'src/app/utilities/constants.utility';
 import { BreadcrumbService } from 'src/app/services/breadcrumb.service';
 import { CategoryFilterComponent } from 'src/app/components/categoryFilter/category-filter.component';
 import { DateTextFilterComponent } from 'src/app/components/dateTextFilter/date-text-filter.component';
@@ -38,6 +37,7 @@ import { User } from 'src/app/models/user';
 import { AuthenticationService } from 'src/app/services/authentication/authentication.service';
 import { PaginationService } from 'src/app/services/pagination.service';
 import { MapWorkflow } from 'src/app/models/map-workflow.model';
+import { UnsavedModalComponent } from 'src/app/components/unsaved-modal/unsaved-modal.component';
 
 @Component({
 	standalone: false,
@@ -134,12 +134,12 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 	showGroupPopover = false;
 	showTargetPopover = false;
 	tempModuleIdChangeBeforeRelease = '449080006';
-	mapsetBatchColumnStorage = 'mapsetBatchColumnStorage';
+	mapsetBatchColumnStorage = 'mapsetRecordsColumns';
 	mapsetLanguageStorage = 'mapsetLanguage';
 	mapsetToLanguageStorage = 'mapsetToLanguage';
 	batchSearchInput = 'batchSearchInput';
-	mapsetBatchWorkflowFilter = 'mapsetBatchWorkflowFilter';
-	mapsetBatchAssignedFilter = 'mapsetBatchAssignedFilter';
+	mapsetBatchWorkflowFilter = 'batchWorkflowFilter';
+	mapsetBatchAssignedFilter = 'batchAssignedFilter';
 	targetFC = new FormControl('a');
 	public query: any;
 	//formatter = (result: any) => result || this.query;
@@ -207,6 +207,7 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 	headerNameColumnTooltip = '';
 	headerToNameColumnName = '';
 	headerToNameColumnTooltip = '';
+	showInactive = false;
 
 	@Output() loadingSpinner = new EventEmitter<boolean>(true);
 	@ViewChild('workflowStatusSection') workflowStatus!: TemplateRef<any>;
@@ -280,7 +281,8 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 		this.routeParamsSubscription$ = this.route.params.subscribe((routeParams) => {
 			this.mapsetCode = routeParams.code;
 			this.conceptCodes = routeParams.concepts.split('_');
-			this.mapsetBatchColumnStorage += routeParams.concepts;
+			this.mapsetBatchColumnStorage = `projects_${this.mapsetBatchColumnStorage}`;
+			this.mapsetBatchColumnStorage += this.mapsetCode;
 			this.batchSearchInput += routeParams.concepts;
 			this.mapsetBatchWorkflowFilter += routeParams.concepts;
 			this.mapsetBatchAssignedFilter += routeParams.concepts;
@@ -426,14 +428,13 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 			{
 				colId: 'name',
 				field: 'name',
-				tooltipField: 'name',
 				headerValueGetter: (params: any) => `${this.headerNameColumnName}`,
 				headerTooltipValueGetter: (params: any) => `${this.headerNameColumnTooltip}`,
-				headerTooltip: 'Source Name',
 				flex: 1,
 				resizable: true,
 				minWidth: 155,
 				valueGetter: this.languageNameValueGetter.bind(this),
+				tooltipValueGetter: this.languageNameValueGetter.bind(this),
 				cellRenderer: TemplateRendererComponent,
 				cellRendererParams: { template: this.nameSection },
 				sortable: false,
@@ -458,13 +459,13 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 			{
 				colId: 'toName',
 				field: 'toName',
-				tooltipField: 'toName',
 				headerValueGetter: (params: any) => `${this.headerToNameColumnName}`,
 				headerTooltipValueGetter: (params: any) => `${this.headerToNameColumnTooltip}`,
 				resizable: true,
 				unSortIcon: true,
 				sortable: false,
 				valueGetter: this.languageToNameValueGetter.bind(this),
+				tooltipValueGetter: this.languageToNameValueGetter.bind(this),
 				cellRenderer: TemplateRendererComponent,
 				cellRendererParams: { template: this.toNameSection },
 			},
@@ -609,10 +610,13 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 					colId: `source_${options.value}`,
 					headerName: `Source ${options.display}`,
 					headerTooltip: `Source ${options.title}`,
+					tooltipValueGetter: (params: ValueGetterParams) => this.languageNameAllValueGetter(params, options.value),
 					flex: 2,
 					resizable: true,
 					minWidth: 165,
 					valueGetter: (params: ValueGetterParams) => this.languageNameAllValueGetter(params, options.value),
+					cellRenderer: TemplateRendererComponent,
+					cellRendererParams: { template: this.nameSection },
 					sortable: false,
 					unSortIcon: false,
 				};
@@ -620,6 +624,7 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 					colId: `target_${options.value}`,
 					headerName: `Target ${options.display}`,
 					headerTooltip: `Target ${options.title}`,
+					tooltipValueGetter: (params: ValueGetterParams) => this.languageToNameAllValueGetter(params, options.value),
 					resizable: true,
 					unSortIcon: false,
 					sortable: false,
@@ -671,6 +676,13 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 			rowClassRules: {
 				'updated-row': (params: RowClassParams) => {
 					return params.data?.updated === true;
+				},
+				refset_tool_grid_inactive_row: function (params: any) {
+					let inactivatedRow = false;
+					if (params.data) {
+						inactivatedRow = params.data.active === false;
+					}
+					return inactivatedRow;
 				},
 			},
 		};
@@ -935,7 +947,10 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 		if (this.selectedToLanguage !== languageToStorage) {
 			localStorage.setItem(this.mapsetToLanguageStorage, this.selectedToLanguage);
 		}
-		this.changeHeaderTitle();
+		this.getMapsetInfo();
+		setTimeout(() => {
+			this.changeHeaderTitle();
+		}, 2500);
 	}
 
 	getLanguageNameValue(mapset: any) {
@@ -967,7 +982,7 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 			text = mapset.name;
 		}
 		this.headerNameColumnName = 'Source ' + label;
-		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : title;
+		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : 'Source ' + title;
 		return text;
 	}
 
@@ -1000,7 +1015,7 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 			text = mapset.toName === 'DOES NOT EXIST' || mapset.toName === null ? '---' : mapset.toName;
 		}
 		this.headerToNameColumnName = 'Target ' + label;
-		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : title;
+		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : 'Target ' + title;
 		return text;
 	}
 
@@ -1094,7 +1109,7 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 			text = mapset.name;
 		}
 		this.headerNameColumnName = 'Source ' + label;
-		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : title;
+		this.headerNameColumnTooltip = title === '' ? 'Source ' + label : 'Source ' + title;
 		return text;
 	}
 
@@ -1128,7 +1143,7 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 			text = mapset.toName === 'DOES NOT EXIST' || mapset.toName === null ? '---' : mapset.toName;
 		}
 		this.headerToNameColumnName = 'Target ' + label;
-		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : title;
+		this.headerToNameColumnTooltip = title === '' ? 'Target ' + label : 'Target ' + title;
 		return text;
 	}
 
@@ -1525,9 +1540,47 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 		return current;
 	}
 
+	toggleInactive(value: any) {
+		const result = value === 'active' ? false : true;
+		if (result === this.showInactive) {
+			return;
+		}
+		if (localStorage.getItem('unsavedChanges') !== 'true') {
+			this.showInactive = result;
+			this.getMapsetData();
+			return;
+		}
+		const modalRef = this.modalService.open(UnsavedModalComponent, { backdrop: 'static', keyboard: false });
+		modalRef.componentInstance.action = 'change view';
+		modalRef.componentInstance.confirmLabel = 'View';
+		modalRef.result
+			.then((proceed: boolean) => {
+				if (proceed) {
+					setTimeout(() => {
+						this.showInactive = result;
+						this.userChanged = false;
+						localStorage.setItem('unsavedChanges', 'false');
+						this.mapsetData.forEach((map: any) => {
+							map.updated = false;
+							map.showChanged = false;
+						});
+						this.gridApi?.redrawRows();
+						this.getMapsetData();
+					}, 50);
+				}
+			})
+			.catch(() => {});
+	}
+
+	resetUpdated() {}
+
 	getMapsetData() {
+		let inactive = '';
+		if (this.showInactive) {
+			inactive = '&includeInactive=true';
+		}
 		if (this.mapsetInfo?.id !== undefined) {
-			this.refsetService.getMappingByMapsetConceptList(this.mapsetInfo.id, this.conceptCodes.join(',')).subscribe({
+			this.refsetService.getMappingByMapsetConceptList(this.mapsetInfo.id, this.conceptCodes.join(','), inactive).subscribe({
 				next: (response) => {
 					const batch = [];
 					const list = response.items;
@@ -1580,7 +1633,7 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 							data = {
 								uuid: results.code + results.mapEntries[b].modified + b,
 								index: results.code + count,
-								active: results.active,
+								active: results.mapEntries[b].active,
 								feedback: true,
 								mapEntries: results.mapEntries[b],
 								descriptions: results?.descriptions,
@@ -1917,24 +1970,28 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 				return map;
 			}
 		});
-		this.userChanged = false;
-		localStorage.setItem('unsavedChanges', 'false');
 		this.refsetService.getMapsetWorkflowStatus(this.mapsetInfo.id).subscribe(
 			(status) => {
 				if (status.workflowStatus === 'IN_EDIT') {
 					this.refsetService.updateMapsetMappingBulk(this.mapsetInfo.id, this.mapsetResponse).subscribe(
-						(status) => {
-							this.saving = false;
-							this.notificationService.show('The mappings have been saved.', 'Success', 'success', { timeOut: 0, extendedTimeOut: 0 });
-							setTimeout(() => {
-								this.mapsetData.forEach((map: any) => {
-									map.updated = false;
-								});
-								this.getMapsetData();
-							}, 50);
+						(response) => {
+							if (response?.url) {
+								// Long-running save: backend returned a job url, poll until it finishes.
+								this.pollBulkSaveStatus(response.url);
+							} else {
+								this.onBulkSaveCompleted();
+							}
 						},
 						(error: any) => {
-							this.notificationService.show('Error saving, please try again.', 'Error', 'error', { timeOut: 2500, extendedTimeOut: 0 });
+							if (error?.status === 409) {
+								this.saving = false;
+								this.notificationService.show('A save is already running for this map set. Please wait for it to finish.', 'Warning', 'warning', {
+									timeOut: 0,
+									extendedTimeOut: 0,
+								});
+							} else {
+								this.notificationService.show('Error saving, please try again.', 'Error', 'error', { timeOut: 2500, extendedTimeOut: 0 });
+							}
 							console.log(' Error: ', error);
 						},
 					);
@@ -1946,6 +2003,47 @@ export class BatchMappingComponent implements OnInit, OnDestroy {
 				}
 			},
 			(err) => {
+				console.error(' Error: ', err);
+				this.authenticationService.checkError(err);
+			},
+		);
+	}
+
+	onBulkSaveCompleted() {
+		this.saving = false;
+		this.userChanged = false;
+		localStorage.setItem('unsavedChanges', 'false');
+		this.notificationService.show('The mappings have been saved.', 'Success', 'success', { timeOut: 0, extendedTimeOut: 0 });
+		setTimeout(() => {
+			this.mapsetData.forEach((map: any) => {
+				map.updated = false;
+			});
+			this.getMapsetData();
+		}, 50);
+	}
+
+	pollBulkSaveStatus(url: string) {
+		this.refsetService.getDownloadMapsetStatus(url).subscribe(
+			(job) => {
+				switch (job?.status) {
+					case 'COMPLETED':
+						this.onBulkSaveCompleted();
+						break;
+					case 'FAILED':
+						this.saving = false;
+						this.userChanged = true;
+						localStorage.setItem('unsavedChanges', 'true');
+						this.notificationService.show(job.errorMessage || 'Error saving, please try again.', 'Error', 'error', { timeOut: 0, extendedTimeOut: 0 });
+						break;
+					default:
+						// PENDING / PROCESSING
+						setTimeout(() => {
+							this.pollBulkSaveStatus(url);
+						}, 1000);
+				}
+			},
+			(err) => {
+				this.saving = false;
 				console.error(' Error: ', err);
 				this.authenticationService.checkError(err);
 			},

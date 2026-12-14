@@ -88,9 +88,12 @@ export class RestService {
 		);
 	}
 
-	put(url: string, params: any, ignoreErrors = false): Observable<any> {
+	put(url: string, params: any, ignoreErrors = false, errorHandler: Function = null): Observable<any> {
 		return this.http.put<any>(this.restUrl + url, params).pipe(
 			catchError((err) => {
+				if (errorHandler) {
+					return errorHandler(err);
+				}
 				return this.giveErrorNotification(err, ignoreErrors);
 			}),
 		);
@@ -142,7 +145,10 @@ export class RestService {
 				definedError = ' ' + error.error;
 			}
 
-			const message = 'There was a problem with the request, please try again!' + definedError;
+			let message = 'There was a problem with the request, please try again!' + definedError;
+			if (error?.error?.message) {
+				message = error.error.message;
+			}
 			this.notificationService.show(message, null, 'error', { timeOut: 0, extendedTimeOut: 0 });
 			this.notificationService.handleDuplicates('error', message);
 

@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ToastrModule } from 'ngx-toastr';
-import { EMPTY } from 'rxjs';
+import { EMPTY, throwError } from 'rxjs';
 
 import { RestService } from './rest.service';
 import { NotificationService } from '../notification.service';
 import { environment } from 'src/environments/environment';
+import { vi } from 'vitest';
 
 describe('RestService', () => {
 	let service: RestService;
@@ -72,6 +73,18 @@ describe('RestService', () => {
 			expect(req.request.body).toEqual(body);
 			req.flush({});
 		});
+
+		it('should pass the raw error to errorHandler and skip the generic notification', () => {
+			const showSpy = vi.spyOn(notificationService, 'show').mockReturnValue({} as any);
+			const handler = vi.fn((err: any) => throwError(() => err));
+			let received: any;
+			service.put('/test', {}, false, handler).subscribe({ error: (e) => (received = e) });
+			const req = httpMock.expectOne((r) => r.url.includes('/test'));
+			req.flush('conflict', { status: 409, statusText: 'Conflict' });
+			expect(handler).toHaveBeenCalled();
+			expect(received.status).toBe(409);
+			expect(showSpy).not.toHaveBeenCalled();
+		});
 	});
 
 	describe('delete', () => {
@@ -85,8 +98,8 @@ describe('RestService', () => {
 
 	describe('giveErrorNotification', () => {
 		it('should call notificationService.show when ignoreErrors is false', () => {
-			const showSpy = jest.spyOn(notificationService, 'show').mockReturnValue({} as any);
-			const handleDupsSpy = jest.spyOn(notificationService, 'handleDuplicates').mockReturnValue({} as any);
+			const showSpy = vi.spyOn(notificationService, 'show').mockReturnValue({} as any);
+			const handleDupsSpy = vi.spyOn(notificationService, 'handleDuplicates').mockReturnValue({} as any);
 
 			service.giveErrorNotification({ status: 500, error: 'Server Error' }, false);
 
@@ -108,8 +121,8 @@ describe('RestService', () => {
 
 	describe('giveWarningNotification', () => {
 		it('should call notificationService.show when ignoreErrors is false', () => {
-			const showSpy = jest.spyOn(notificationService, 'show').mockReturnValue({} as any);
-			const handleDupsSpy = jest.spyOn(notificationService, 'handleDuplicates').mockReturnValue({} as any);
+			const showSpy = vi.spyOn(notificationService, 'show').mockReturnValue({} as any);
+			const handleDupsSpy = vi.spyOn(notificationService, 'handleDuplicates').mockReturnValue({} as any);
 
 			service.giveWarningNotification({ status: 400, error: 'Bad Request' }, false);
 

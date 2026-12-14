@@ -4,7 +4,7 @@
 <div class="top-search-bar content-header">
 	<div class="d-flex">
 		<div class="row">
-			<div class="col-md-9 page-title" *ngIf="loaded && !loadError" title="Batch Edit ({{ mapsetData.length }})">
+			<div class="col-md-9 page-title p-l-10" *ngIf="loaded && !loadError" title="Batch Edit ({{ mapsetData.length }})">
 				<div class="mt2-wrap">Batch Edit ({{ mapsetData.length }})</div>
 			</div>
 		</div>
@@ -45,6 +45,18 @@
 </div>
 <div class="mt2-container">
 	<div class="metadata-collapsible-container col-md-12 config-scrolling-section" *ngIf="loaded && !loadError">
+		<div class="switch-view" *ngIf="loaded">
+			<mat-label class="switch-label">view by</mat-label>
+			<mat-button-toggle-group
+				#group="matButtonToggleGroup"
+				[value]="showInactive ? 'all' : 'active'"
+				(change)="toggleInactive(group.value)"
+				[hideSingleSelectionIndicator]="true"
+			>
+				<mat-button-toggle value="active" title="View by active"> active </mat-button-toggle>
+				<mat-button-toggle value="all" title="View by all"> all </mat-button-toggle>
+			</mat-button-toggle-group>
+		</div>
 		<div class="metadata-collapsible-container-group-header header-adjust pointer" (click)="toggleSectionView('showConfigSection')">
 			<div class="metadata-collapsible-container-title page-header-font">
 				<span>Target Configuration</span>
@@ -206,11 +218,14 @@
 					</button>
 					<mat-menu #columnsMenu="matMenu" class="menu max-menu">
 						<app-column-chooser
-							title="Select Columns to Display"
+							*ngIf="showTable"
 							[gridColumnApi]="gridApi"
 							[useDialog]="useDialog"
 							[showMenu]="true"
 							[columnStorage]="mapsetBatchColumnStorage"
+							[languageStorage]="mapsetLanguageStorage"
+							[toLanguageStorage]="mapsetToLanguageStorage"
+							[languages]="languageOptions"
 							[manualStateRefresh]="manualStateRefresh"
 							[disabled]="!showPaging"
 						>
@@ -550,8 +565,10 @@
 							/>
 							<ul>
 								<li *ngFor="let advice of popover_updateAdviceList" class="advice-list-item" [hidden]="advice.indexOf('ALWAYS') > -1">
-									<span title="{{ advice }}" class="code-color">{{ advice }}</span
-									><span title="Remove advice" class="clear-search adjust-clear" (click)="removeAdviceFromList(advice)"
+									<span title="{{ advice }}" class="code-color">{{ advice }}</span><span
+										title="Remove advice"
+										class="clear-search adjust-clear"
+										(click)="removeAdviceFromList(advice)"
 										>&#10005;</span
 									>
 								</li>
@@ -847,7 +864,7 @@
 								of <span class="fw-bold p-l-5"> {{ numOfMembers }} </span> results
 							</div>
 							<div
-								class="mt2-pagination-total-label directory-new-paging ag-theme-alpine text-center status-no-results"
+								class="mt2-pagination-total-label directory-no-paging ag-theme-alpine text-center status-no-results"
 								[hidden]="showBrowser && numOfMembers > 0"
 							>
 								No result found
@@ -1022,8 +1039,10 @@
 			<div class="row mt2-refset-details-title-name d-block" title="{{ data.name }}" aria-label="{{ data.name }}">
 				<p class="fs-18 mb-0 ml-10">{{ data.name }}</p>
 				<p class="fs-16 ml-10">
-					<span *ngIf="data?.versionStatus">{{ capitalizeFirstLetterOfString(data?.versionStatus) }}</span
-					><span *ngIf="data?.versionDate">{{ ', ' + data?.versionDate }}</span>
+					<span *ngIf="data?.versionStatus">{{ capitalizeFirstLetterOfString(data?.versionStatus) }}</span><span
+						*ngIf="data?.versionDate"
+						>{{ ', ' + data?.versionDate }}</span
+					>
 				</p>
 			</div>
 			<mapset-meta [mapset]="data"></mapset-meta>
@@ -1039,8 +1058,10 @@
 			<div class="row mt2-refset-details-title-name d-block" title="{{ data.name }}" aria-label="{{ data.name }}">
 				<p class="fs-18 mb-0 ml-10">{{ data.name }}</p>
 				<p class="fs-16 ml-10">
-					<span *ngIf="data?.versionStatus">{{ capitalizeFirstLetterOfString(data?.versionStatus) }}</span
-					><span *ngIf="data?.versionDate">{{ ', ' + data?.versionDate }}</span>
+					<span *ngIf="data?.versionStatus">{{ capitalizeFirstLetterOfString(data?.versionStatus) }}</span><span
+						*ngIf="data?.versionDate"
+						>{{ ', ' + data?.versionDate }}</span
+					>
 				</p>
 			</div>
 			<mapset-meta [mapset]="data"></mapset-meta>
@@ -1061,10 +1082,10 @@
 
 	<!-- Name Templates -->
 	<ng-template #directoryNameSection let-params>
-		<span class="blue-link">{{ params?.value }}</span>
+		<span class="blue-link ellipsis-text name-wrap">{{ params?.value }}</span>
 		<span *ngIf="params?.data?.modFlag !== '' && params?.value">
 			<img
-				class="mapset-mod-icon"
+				class="mapset-mod-icon flag-icon-margin"
 				*ngIf="params?.data?.moduleId !== internationalId"
 				src="{{ 'assets/flags/' + params?.data?.modFlag + '.png' }}"
 				title="{{ params?.data?.modLang }}"
@@ -1077,7 +1098,7 @@
 		<div class="d-flex" *ngIf="params?.value === true">
 			<div class="col">
 				<notes-modal
-					[libraryOnly]="false"
+					[libraryOnly]="params?.data?.editable ? false : true"
 					[mapSetId]="mapsetInfo.id"
 					[conceptCode]="params?.data?.code"
 					[hasNotes]="params?.data?.hasNotes ? params.data.hasNotes : params?.hasNotes"
